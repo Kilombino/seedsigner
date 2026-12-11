@@ -2,13 +2,13 @@
 
 <p align="center"><img src="docs/img/seedsigner-xbt.jpg" alt="SeedSigner BTC (XBT)" width="420"></p>
 
-**SeedSigner BTC (XBT) is an unofficial version of [SeedSigner](https://github.com/SeedSigner/seedsigner) with support for Bitcoin (BLAKE2b). It is not affiliated with, reviewed by or endorsed by the SeedSigner project.** It is SeedSigner 0.8.7 plus:
+**SeedSigner BTC (XBT) is an unofficial version of [SeedSigner](https://github.com/SeedSigner/seedsigner) with support for Bitcoin (BLAKE2b). It is not affiliated with, reviewed by or endorsed by the SeedSigner project.** It is SeedSigner 0.8.8, with all of its security fixes applied unchanged in both XBT modes, plus:
 
 * **XBT mode** (Settings › *XBT mode (BLAKE2b)*, on by default; SettingsQR `xbt=E` / `xbt=D`). On: every input is signed with the **unified sighash `0x21`** (`SIGHASH_UNIFIED | SIGHASH_ALL`) of Bitcoin Knots BLAKE2b (`doc/unified-sighash.md`), so the signature is valid only on **Bitcoin (BLAKE2b)** and cannot be replayed on the SHA-256 chain. Off: ordinary signatures, valid on both the Spamchain (SHA-256) and Bitcoin (BLAKE2b), with no replay protection: the transaction can be replayed on the other chain. One device signs for both chains; a screen after the transaction overview, and the sign screen, say which.
   * In XBT mode a PSBT naming no hash type, `0x00`, `0x01` or `0x21` is signed `0x21`, and `PSBT_IN_SIGHASH_TYPE` is written as `0x21` so finalizers agree. Any other hash type is refused. Taproot is signed on the key path only.
   * With XBT mode off, a PSBT that asks for `0x21` is refused with "turn on XBT mode".
 * **JoinMarket fidelity bonds**: spending a timelocked bond (P2WSH `<locktime> OP_CHECKLOCKTIMEVERIFY OP_DROP <pubkey> OP_CHECKSIG`, key `m/84'/c'/0'/2/<timenumber>`) from a watch-only wallet such as Kilowallet. The device shows the amount, the unlock date read from the script and the key, checks nLockTime, sequence and that the key is this seed's at the path of that very locktime, and **always signs bonds with `0x21`**, whatever the mode.
-* **Input amounts are verified** before the fee is shown (port of upstream PR [#995](https://github.com/SeedSigner/seedsigner/pull/995), covering [#977](https://github.com/SeedSigner/seedsigner/pull/977) and [#966](https://github.com/SeedSigner/seedsigner/pull/966)): every input needs its UTXO; a `non_witness_utxo` must hash to the spent txid and agree with the `witness_utxo`. Signed the old way, legacy inputs need the previous transaction; segwit v0 inputs of a multi-input transaction without it (Sparrow drops them from QR exports) are signed as upstream does, but only after a *Check the Fee* warning naming them (CVE-2020-14199: their fee cannot be proven). Signed `0x21`, nothing more is needed: the unified sighash commits to the amount of every input.
+* **Input amounts**: SeedSigner 0.8.8 verifies them itself (upstream [#995](https://github.com/SeedSigner/seedsigner/pull/995)). On top of that, signed the old way, segwit v0 inputs of a multi-input transaction without their previous transaction (Sparrow drops them from QR exports) are signed as upstream does, but only after a *Check the Fee* warning naming them (CVE-2020-14199: their fee cannot be proven; upstream signs them without a word). Signed `0x21`, a legacy P2PKH/P2SH input does not need its previous transaction either: the unified sighash commits to the amount of every input.
 * **Signed PSBT to microSD**: SeedSigner OS runs from RAM, so after start-up the boot card can be swapped for any FAT microSD. After signing, *Save to microSD* writes `signed-<txid>.psbt` (binary BIP174, never overwrites, read back to check) for Sparrow/Shrike *File › Open Transaction*, instead of a long animated QR. The QR is still there.
 * The opening screen shows the Bitcoin (BLAKE2b) coin where upstream shows its partner logo.
 
@@ -144,23 +144,23 @@ Instructions to build a SeedSigner OS image (using precisely the same process th
 ## Downloading the Software
 
    
-Download the current Version (0.8.6) software image that is compatible with your  Raspberry Pi Hardware. The Pi Zero 1.3 is the most common and recommended board.
+Download the current Version (0.8.7) software image that is compatible with your  Raspberry Pi Hardware. The Pi Zero 1.3 is the most common and recommended board.
 | Board                 | Download Image Link/Name          |
 | --------------------- | --------------------------------- |
-|**[Raspberry Pi Zero 1.3](https://www.raspberrypi.com/products/raspberry-pi-zero/)**      |[`seedsigner_os.0.8.6.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi0.img)      |
-|[Raspberry Pi Zero W](https://www.raspberrypi.com/products/raspberry-pi-zero-w/)    |[`seedsigner_os.0.8.6.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi0.img)      |
-|[Raspberry Pi Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/)  |[`seedsigner_os.0.8.6.pi02w.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi02w.img)    |
-|[Raspberry Pi 1 Model B/B+](https://www.raspberrypi.com/products/raspberry-pi-1-model-b-plus/) |[`seedsigner_os.0.8.6.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi0.img)      |
-|[Raspberry Pi 2 Model B](https://www.raspberrypi.com/products/raspberry-pi-2-model-b/) |[`seedsigner_os.0.8.6.pi2.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi2.img)      |
-|[Raspberry Pi 3 Model B](https://www.raspberrypi.com/products/raspberry-pi-3-model-b/) |[`seedsigner_os.0.8.6.pi02w.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi02w.img)    |
-|[Raspberry Pi 4 Model B](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/) |[`seedsigner_os.0.8.6.pi4.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi4.img)      |
-|[Raspberry Pi 400](https://www.raspberrypi.com/products/raspberry-pi-400-unit/) |[`seedsigner_os.0.8.6.pi4.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner_os.0.8.6.pi4.img)      |
+|**[Raspberry Pi Zero 1.3](https://www.raspberrypi.com/products/raspberry-pi-zero/)**      |[`seedsigner_os.0.8.7.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi0.img)      |
+|[Raspberry Pi Zero W](https://www.raspberrypi.com/products/raspberry-pi-zero-w/)    |[`seedsigner_os.0.8.7.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi0.img)      |
+|[Raspberry Pi Zero 2 W](https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/)  |[`seedsigner_os.0.8.7.pi02w.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi02w.img)    |
+|[Raspberry Pi 1 Model B/B+](https://www.raspberrypi.com/products/raspberry-pi-1-model-b-plus/) |[`seedsigner_os.0.8.7.pi0.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi0.img)      |
+|[Raspberry Pi 2 Model B](https://www.raspberrypi.com/products/raspberry-pi-2-model-b/) |[`seedsigner_os.0.8.7.pi2.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi2.img)      |
+|[Raspberry Pi 3 Model B](https://www.raspberrypi.com/products/raspberry-pi-3-model-b/) |[`seedsigner_os.0.8.7.pi02w.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi02w.img)    |
+|[Raspberry Pi 4 Model B](https://www.raspberrypi.com/products/raspberry-pi-4-model-b/) |[`seedsigner_os.0.8.7.pi4.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi4.img)      |
+|[Raspberry Pi 400](https://www.raspberrypi.com/products/raspberry-pi-400-unit/) |[`seedsigner_os.0.8.7.pi4.img`](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner_os.0.8.7.pi4.img)      |
 
 Note: If you have physically removed the WiFi component from your board, you will still use the image file of the original (un-modified) hardware. (Our files are compiled/based on the *processor* architecture). Although it is better to spend a few minutes upfront to determine which specific Pi hardware/model you have, if you are still unsure which hardware you have, you can try using the pi0.img file. Making an incorrect choice here will not ruin your board, because this is software, not firmware. 
 
 **Also download** these 2 signature verification files to the same folder  
-[The Plaintext manifest file](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner.0.8.6.sha256.txt)  
-[The Signature of the manifest file](https://github.com/SeedSigner/seedsigner/releases/download/0.8.6/seedsigner.0.8.6.sha256.txt.sig)
+[The Plaintext manifest file](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner.0.8.7.sha256.txt)  
+[The Signature of the manifest file](https://github.com/SeedSigner/seedsigner/releases/download/0.8.7/seedsigner.0.8.7.sha256.txt.sig)
 
 
 Users familiar with older versions of the SeedSigner software might be surprised with how fast their software downloads now are, because since version 0.6.0 the software image files are now 100x smaller! Each image file is now under 42 Megabytes so your downloads and verifications will be very quick now (and might even seem *too* quick)!  
@@ -192,7 +192,7 @@ The result should confirm that 1 key was *either* imported or updated. *Ignore* 
 
 Next, you will run the *verify* command on the signature (.sig) file. (*Verify* must be run from inside the same folder that you downloaded the files into earlier.)   
 ```
-gpg --verify seedsigner.0.8.6.sha256.txt.sig
+gpg --verify seedsigner.0.8.7.sha256.txt.sig
 ```
 
 When the verify command completes successfully, it should display output like this:
@@ -262,22 +262,22 @@ Now that you have confirmed that you do have the real SeedSigner Project's Publi
 
  **On Linux or OSX:** Run this command
 ```
-shasum -a 256 --ignore-missing --check seedsigner.0.8.6.sha256.txt  
+shasum -a 256 --ignore-missing --check seedsigner.0.8.7.sha256.txt  
 ```
 Note: macOS versions earlier than v11 (Big Sur) do not support the `--ignore-missing` flag. You can omit it and disregard any missing file warnings.
 
 **On Windows (inside Powershell):** Run this command
 ```
-CertUtil -hashfile  seedsigner_os.0.8.6.Insert_Your_Pi_Models_binary_here_For_Example_pi02w.img SHA256 
+CertUtil -hashfile  seedsigner_os.0.8.7.Insert_Your_Pi_Models_binary_here_For_Example_pi02w.img SHA256 
 ```
 On Windows, you must then manually compare the resulting file hash value to the corresponding hash value shown inside the .SHA256 cleartext file.
  <BR>
 
 Wait up to 30 seconds for the command to complete, and it should display:
 ```
-seedsigner_os.0.8.6.[Your_Pi_Model_For_Example:pi02w].img: OK
+seedsigner_os.0.8.7.[Your_Pi_Model_For_Example:pi02w].img: OK
 ```
-**If you receive the "OK" message** for your **seedsigner_os.0.8.6.[Your_Pi_Model_For_Example:pi02w].img file**, as shown above, then your verification is fully complete!  
+**If you receive the "OK" message** for your **seedsigner_os.0.8.7.[Your_Pi_Model_For_Example:pi02w].img file**, as shown above, then your verification is fully complete!  
 **All of your downloaded files have now been confirmed as both authentic and unaltered!** You can proceed to create/write your MicroSD card😄😄 !!     
 
 If your file result shows "FAILED", then you must stop here immediately. Do not continue. Contact us for assistance at the Telegram group address above.

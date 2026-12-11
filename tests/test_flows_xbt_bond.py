@@ -24,7 +24,7 @@ class TestXbtBondFlows(FlowTest):
         return load_psbt_into_decoder
 
     def test_bond_spend_flow(self):
-        """Overview -> bond screen -> full spend -> math -> destination -> sign -> signed QR."""
+        """Overview -> signing mode -> bond screen -> full spend -> math -> destination -> sign -> signed QR."""
         load = self._load(bond_psbt())
         signed = []
 
@@ -38,7 +38,8 @@ class TestXbtBondFlows(FlowTest):
             FlowStep(psbt_views.PSBTOverviewView, screen_return_value=0),
             FlowStep(psbt_views.PSBTSigningModeView, screen_return_value=0),
             FlowStep(psbt_views.PSBTFidelityBondView, screen_return_value=0),
-            FlowStep(psbt_views.PSBTNoChangeWarningView, screen_return_value=0),
+            FlowStep(psbt_views.PSBTWarningView, button_data_selection=psbt_views.PSBTWarningView.CONTINUE),  # Full Spend!
+            FlowStep(psbt_views.PSBTWarningView, is_redirect=True),
             FlowStep(psbt_views.PSBTMathView, screen_return_value=0),
             FlowStep(psbt_views.PSBTAddressDetailsView, screen_return_value=0),
             FlowStep(psbt_views.PSBTFinalizeView, button_data_selection=psbt_views.PSBTFinalizeView.APPROVE_PSBT),

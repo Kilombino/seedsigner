@@ -21,7 +21,9 @@ from seedsigner.helpers.unified_sighash import (
     SIGHASH_UNIFIED_ALL, UnifiedSighashError, psbt_unified_sighash, sign_unified, unified_message_hash)
 from seedsigner.models import fidelity_bond
 from seedsigner.models.fidelity_bond import FidelityBondError
-from seedsigner.models.psbt_refusal import PSBTInputAmountVerificationError, PSBTRefusal, PSBTSighashModeError
+from seedsigner.models.psbt_parser import (PSBTInputAmountVerificationError, PSBTInputScriptMismatchError,
+    PSBTMissingInputUtxoError)
+from seedsigner.models.psbt_refusal import PSBTRefusal, PSBTSighashModeError
 from seedsigner.models.psbt_parser import PSBTParser
 from seedsigner.models.seed import Seed
 from seedsigner.models.settings_definition import SettingsConstants
@@ -174,7 +176,7 @@ class TestRegtestBondVector:
         assert bond.timenumber == 82
         assert bond.fingerprint == FINGERPRINT
         assert bond.derivation_path == "m/84h/1h/0h/2/82"
-        assert parser.input_amount == BOND_VALUE
+        assert parser.verified_input_amount == BOND_VALUE
         assert parser.fee_amount == BOND_VALUE - 49_999_868
         assert parser.spend_amount == 49_999_868
         assert parser.destination_addresses == ["bcrt1q8g9h977f6mxy8t8vf2atl2g0eevyy6gpne8l0k"]
@@ -266,20 +268,22 @@ class TestRefusals:
         p = bond_psbt()
         other = Transaction.parse(bytes.fromhex(SPEND_TX))
         p.inputs[0].non_witness_utxo = other
-        with pytest.raises(PSBTInputAmountVerificationError, match="previous transaction"):
+        # Upstream 0.8.8 (#995) checks every non_witness_utxo against its txid first.
+        with pytest.raises(PSBTInputAmountVerificationError, match="txid"):
             _parse(p)
 
     def test_amount_that_disagrees_with_the_previous_transaction(self):
         p = bond_psbt()
         p.inputs[0].witness_utxo.value = BOND_VALUE - 1
-        with pytest.raises(PSBTInputAmountVerificationError, match="amount"):
+        with pytest.raises(PSBTInputAmountVerificationError, match="witness_utxo"):
             _parse(p)
 
     def test_witness_script_of_another_address(self):
         p = bond_psbt(non_witness=False)
         other_script = fidelity_bond.make_bond_script(BOND_LOCKTIME + 2678400, bytes.fromhex(BOND_PUBKEY))
         p.inputs[0].witness_script = script.Script(other_script)
-        with pytest.raises(PSBTRefusal):
+        # Upstream 0.8.8 (#1047) ties every input's scripts to its scriptPubKey first.
+        with pytest.raises(PSBTInputScriptMismatchError):
             _parse(p)
 
 
@@ -318,6 +322,9 @@ def _single_input_psbt(spk, derivations, value=100_000, sighash=None, taproot=Fa
     tx.vin[0].sequence = 0xFFFFFFFD
     for k in range(1, n_inputs):
         vin = copy.deepcopy(tx.vin[0]); vin.vout = k; tx.vin.append(vin)
+    # One output, worth what the inputs bring in less a fee: upstream 0.8.8 (#1041)
+    # refuses outputs that exceed the inputs.
+    tx.vout = [TransactionOutput(value * n_inputs - 1_000, tx.vout[0].script_pubkey)]
     psbt = PSBT(Transaction.parse(tx.serialize()))
     for inp in psbt.inputs:
         if non_witness:
@@ -430,7 +437,7 @@ class TestXbtModeOff:
         psbt = _single_input_psbt(script.p2wpkh(pub), [(pub, der)], n_inputs=2, non_witness=True)
         parser = _parse(psbt)
         assert parser.unverified_amount_inputs == []
-        assert parser.input_amount == 200_000
+        assert parser.verified_input_amount == 200_000
         parser.sign()
         assert PSBTParser.sig_count(parser.psbt) == 2
 
@@ -443,7 +450,7 @@ class TestXbtModeOff:
         _, pub, der = _key("m/84h/1h/0h/0/0")
         psbt = _single_input_psbt(script.p2wpkh(pub), [(pub, der)])
         psbt.inputs[0].witness_utxo = None
-        with pytest.raises(PSBTRefusal):
+        with pytest.raises(PSBTMissingInputUtxoError):
             _parse(psbt)
 
 

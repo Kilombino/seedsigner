@@ -57,30 +57,8 @@ msgstr "Entrada bond {}: esta semilla no deriva la clave del bond."
 msgid "Input {} asks for sighash 0x{:02x}. This device only signs 0x21 (SIGHASH_ALL) for XBT."
 msgstr "La entrada {} pide el sighash 0x{:02x}. Este aparato solo firma 0x21 (SIGHASH_ALL) para XBT."
 
-msgid "Input {} has no previous output: cannot sign it for XBT."
-msgstr "La entrada {} no trae su salida anterior: no se puede firmar para XBT."
-
 msgid "This transaction asks for XBT signatures (sighash 0x{:02x}). Turn on XBT mode in Settings to sign it."
 msgstr "Esta transacción pide firmas XBT (sighash 0x{:02x}). Activa el modo XBT en Ajustes para firmarla."
-
-msgid "Input {} has no previous output: cannot sign for XBT."
-msgstr "La entrada {} no trae su salida anterior: no se puede firmar para XBT."
-
-msgid "Input {} has no utxo data: this transaction is missing required data."
-msgstr "La entrada {} no trae datos del utxo: a esta transacción le faltan datos necesarios."
-
-msgid "Input {} ({}) has no previous transaction to verify its amount against, so the fee cannot be trusted."
-msgstr "La entrada {} ({}) no trae la transacción anterior con la que comprobar su importe, así que la comisión no es fiable."
-
-
-msgid "Input {}: its outpoint is not in its previous transaction."
-msgstr "Entrada {}: su outpoint no está en su transacción anterior."
-
-msgid "Input {}: its previous transaction does not match the txid it spends."
-msgstr "Entrada {}: su transacción anterior no coincide con el txid que gasta."
-
-msgid "Input {}: its amount does not match its previous transaction."
-msgstr "Entrada {}: su importe no coincide con su transacción anterior."
 
 msgid "XBT mode (BLAKE2b)"
 msgstr "Modo XBT (BLAKE2b)"

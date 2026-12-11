@@ -1,7 +1,7 @@
 import pytest
 from seedsigner.models.decode_qr import DecodeQR, DecodeQRStatus
 from seedsigner.models.psbt_parser import PSBTParser
-from seedsigner.models.psbt_refusal import PSBTInputAmountVerificationError
+from seedsigner.models.psbt_parser import PSBTInputAmountVerificationError
 from seedsigner.models.qr_type import QRType
 from seedsigner.models.seed import Seed
 
@@ -151,7 +151,7 @@ def test_base64_2_input_p2wsh():
 
     assert tx.inputs[1].witness_utxo.value == 10000000 # input amount 2 in psbt
 
-    assert pp.input_amount == 20000000
+    assert pp.verified_input_amount == 20000000
 
     assert (pp.spend_amount + pp.change_amount + pp.fee_amount) == 20000000
 
@@ -176,7 +176,7 @@ def test_base64_1_input_p2sh_p2wsh():
 
     assert tx.inputs[0].witness_utxo.value == 100000000 # input amount 1 in psbt
 
-    assert pp.input_amount == 100000000
+    assert pp.verified_input_amount == 100000000
 
     assert (pp.spend_amount + pp.change_amount + pp.fee_amount) == 100000000
 
@@ -213,7 +213,7 @@ def test_specter_multisig_animated_qr():
     assert old_way.unverified_amount_inputs
     pp = PSBTParser(p=tx, seed=Seed(mnemonic), network=SettingsConstants.TESTNET, xbt_mode=True)
 
-    assert pp.input_amount == 1052818
+    assert pp.verified_input_amount == 1052818
 
     assert pp.change_amount == 0
 
@@ -256,7 +256,7 @@ def test_specter_multisig_animated_qr():
     assert old_way2.unverified_amount_inputs
     pp2 = PSBTParser(p=tx2, seed=Seed(mnemonic2), network=SettingsConstants.TESTNET, xbt_mode=True)
 
-    assert pp2.input_amount == 1052818
+    assert pp2.verified_input_amount == 1052818
 
     assert pp2.change_amount == 0
 
