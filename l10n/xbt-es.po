@@ -136,3 +136,30 @@ msgid "{}\n"
 "Open it in Sparrow/Shrike: File > Open Transaction."
 msgstr "{}\n"
 "Ábrelo en Sparrow/Shrike: Archivo > Abrir transacción."
+
+msgid "LND Spamcoin rescue"
+msgstr "Rescate LND Spamcoin"
+
+msgid "Load the 24-word aezeed of an LND node"
+msgstr "Carga el aezeed de 24 palabras de un nodo LND"
+
+msgid "Enter LND aezeed"
+msgstr "Introducir aezeed de LND"
+
+msgid "LND rescue"
+msgstr "Rescate LND"
+
+msgid "Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."
+msgstr "Introduce el aezeed de 24 palabras de LND. El modo XBT decide para qué cadena firma."
+
+msgid "Decrypting..."
+msgstr "Descifrando..."
+
+msgid "Wrong passphrase"
+msgstr "Contraseña incorrecta"
+
+msgid "That passphrase does not decrypt this aezeed."
+msgstr "Esa contraseña no descifra este aezeed."
+
+msgid "aezeed passphrase"
+msgstr "Contraseña del aezeed"

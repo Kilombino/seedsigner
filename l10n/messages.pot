@@ -2033,3 +2033,29 @@ msgid ""
 "MicroSD card to continue."
 msgstr ""
 
+msgid "LND Spamcoin rescue"
+msgstr ""
+
+msgid "Load the 24-word aezeed of an LND node"
+msgstr ""
+
+msgid "Enter LND aezeed"
+msgstr ""
+
+msgid "LND rescue"
+msgstr ""
+
+msgid "Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."
+msgstr ""
+
+msgid "Decrypting..."
+msgstr ""
+
+msgid "Wrong passphrase"
+msgstr ""
+
+msgid "That passphrase does not decrypt this aezeed."
+msgstr ""
+
+msgid "aezeed passphrase"
+msgstr ""
