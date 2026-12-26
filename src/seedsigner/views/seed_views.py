@@ -164,6 +164,7 @@ class LoadSeedView(View):
     TYPE_12WORD = ButtonOption("Enter 12-word seed", FontAwesomeIconConstants.KEYBOARD)
     TYPE_24WORD = ButtonOption("Enter 24-word seed", FontAwesomeIconConstants.KEYBOARD)
     TYPE_ELECTRUM = ButtonOption("Enter Electrum seed", FontAwesomeIconConstants.KEYBOARD)
+    TYPE_LND_AEZEED = ButtonOption("Enter LND aezeed", FontAwesomeIconConstants.KEYBOARD)
     CREATE = ButtonOption("Create a seed", SeedSignerIconConstants.PLUS)
 
     def run(self):
@@ -175,6 +176,9 @@ class LoadSeedView(View):
 
         if self.settings.get_value(SettingsConstants.SETTING__ELECTRUM_SEEDS) == SettingsConstants.OPTION__ENABLED:
             button_data.append(self.TYPE_ELECTRUM)
+
+        if self.settings.get_value(SettingsConstants.SETTING__LND_RESCUE) == SettingsConstants.OPTION__ENABLED:
+            button_data.append(self.TYPE_LND_AEZEED)
         
         button_data.append(self.CREATE)
 
@@ -202,6 +206,9 @@ class LoadSeedView(View):
 
         elif button_data[selected_menu_num] == self.TYPE_ELECTRUM:
             return Destination(SeedElectrumMnemonicStartView)
+
+        elif button_data[selected_menu_num] == self.TYPE_LND_AEZEED:
+            return Destination(SeedAezeedMnemonicStartView)
 
         elif button_data[selected_menu_num] == self.CREATE:
             from .tools_views import ToolsMenuView
@@ -266,6 +273,10 @@ class SeedMnemonicEntryView(View):
             except InvalidSeedException:
                 return Destination(SeedMnemonicInvalidView)
 
+            if getattr(self.controller.storage.get_pending_seed(), "locked", False):
+                # LND aezeed: the words check out, now it has to be decrypted.
+                return Destination(SeedAezeedUnlockView)
+
             return Destination(SeedFinalizeView)
 
 
@@ -327,7 +338,7 @@ class SeedFinalizeView(View):
     def run(self):
         button_data = [self.FINALIZE]
         self.PASSPHRASE.button_label = self.seed.passphrase_label
-        if self.settings.get_value(SettingsConstants.SETTING__PASSPHRASE) != SettingsConstants.OPTION__DISABLED:
+        if self.settings.get_value(SettingsConstants.SETTING__PASSPHRASE) != SettingsConstants.OPTION__DISABLED and self.seed.passphrase_supported:
             button_data.append(self.PASSPHRASE)
 
         selected_menu_num = self.run_screen(
@@ -519,6 +530,90 @@ class SeedElectrumMnemonicStartView(View):
         self.controller.storage.init_pending_mnemonic(num_words=12, is_electrum=True)
 
         return Destination(SeedMnemonicEntryView)
+
+
+
+class SeedAezeedMnemonicStartView(View):
+    """
+    LND Spamcoin rescue: warning before typing in the 24-word aezeed of an LND node.
+    """
+    def run(self):
+        self.run_screen(
+                WarningScreen,
+                title=_("LND rescue"),
+                status_headline=None,
+                text=_("Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."),
+                show_back_button=False,
+        )
+
+        self.controller.storage.init_pending_mnemonic(num_words=24, is_aezeed=True)
+
+        return Destination(SeedMnemonicEntryView)
+
+
+
+class SeedAezeedUnlockView(View):
+    """
+    Decrypts the pending LND aezeed: first with LND's default passphrase, and if
+    that is not it, with the one the user types. A wrong passphrase is an error
+    here (unlike BIP-39, it does not lead to another wallet).
+    """
+    EDIT = ButtonOption("Try again")
+    DISCARD = ButtonOption("Discard", button_label_color="red")
+
+    def __init__(self, passphrase: str = None):
+        super().__init__()
+        self.seed = self.controller.storage.get_pending_seed()
+        self.passphrase = passphrase
+
+
+    def _unlock(self, passphrase: str) -> bool:
+        from seedsigner.gui.screens.screen import LoadingScreenThread
+        self.loading_screen = LoadingScreenThread(text=_("Decrypting..."))
+        self.loading_screen.start()
+        try:
+            return self.seed.unlock(passphrase)
+        finally:
+            self.loading_screen.stop()
+
+
+    def run(self):
+        if self.passphrase is None:
+            # First visit: try without a passphrase.
+            if self._unlock(""):
+                return Destination(SeedFinalizeView)
+
+        elif self.passphrase and self._unlock(self.passphrase):
+            return Destination(SeedFinalizeView)
+
+        elif self.passphrase:
+            button_data = [self.EDIT, self.DISCARD]
+            selected_menu_num = self.run_screen(
+                DireWarningScreen,
+                title=_("Wrong passphrase"),
+                status_icon_name=SeedSignerIconConstants.ERROR,
+                status_headline=None,
+                text=_("That passphrase does not decrypt this aezeed."),
+                show_back_button=False,
+                button_data=button_data,
+            )
+            if button_data[selected_menu_num] == self.DISCARD:
+                self.controller.storage.clear_pending_seed()
+                return Destination(MainMenuView, clear_history=True)
+
+        ret_dict = self.run_screen(
+            seed_screens.SeedAddPassphraseScreen,
+            passphrase=self.passphrase or "",
+            title=_("aezeed passphrase"),
+            initial_keyboard=seed_screens.SeedAddPassphraseScreen.KEYBOARD__LOWERCASE_BUTTON_TEXT,
+        )
+
+        if "is_back_button" in ret_dict:
+            self.controller.storage.clear_pending_seed()
+            return Destination(MainMenuView, clear_history=True)
+
+        # skip_current_view: do not leave a typed passphrase in the back stack.
+        return Destination(SeedAezeedUnlockView, view_args={"passphrase": ret_dict["passphrase"]}, skip_current_view=True)
 
 
 

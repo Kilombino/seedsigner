@@ -145,6 +145,12 @@ class Seed:
         return True
 
 
+    @property
+    def passphrase_supported(self) -> bool:
+        """ Whether a passphrase may be added on top of the loaded seed. """
+        return True
+
+
     def get_fingerprint(self, network: str = SettingsConstants.MAINNET) -> str:
         root = bip32.HDKey.from_seed(self.seed_bytes, version=NETWORKS[SettingsConstants.map_network_to_embit(network)]["xprv"])
         return hexlify(root.child(0).fingerprint).decode('utf-8')
@@ -233,6 +239,98 @@ class ElectrumSeed(Seed):
 
     @property
     def seedqr_supported(self) -> bool:
+        return False
+
+
+    @property
+    def bip85_supported(self) -> bool:
+        return False
+
+
+
+class AezeedSeed(Seed):
+    """
+    The 24-word "aezeed" cipher seed of an LND node (LND Spamcoin rescue).
+
+    Same wordlist as BIP-39 but a different scheme: the words are an encrypted
+    container (aez + scrypt) for 16 bytes of entropy, which LND feeds straight into
+    BIP-32 as the master seed. Its on-chain wallet then uses the ordinary
+    m/84'/0'/0' and m/86'/0'/0' accounts.
+
+    The mnemonic's checksum is verified on construction (cheap). Decrypting needs
+    scrypt and the seed's passphrase (if one was set in LND), so the seed starts
+    out `locked` and `unlock()` has to succeed before it can be used.
+
+    There is no BIP-39 style passphrase on top: a wrong aezeed passphrase is an
+    error, not another wallet.
+
+    Signing follows the XBT mode setting like any other seed: on, every input is
+    signed with the unified XBT sighash (0x21), which is not valid on the SHA-256
+    chain where the node lives; off, signatures are ordinary ones, for that chain,
+    and for coins older than the fork they are valid (replayable) on both.
+    """
+    def __init__(self,
+                 mnemonic: List[str] = None,
+                 passphrase: str = "",
+                 wordlist_language_code: str = SettingsConstants.WORDLIST_LANGUAGE__ENGLISH) -> None:
+        self._aezeed_passphrase: str = ""
+        self.birthday_days: int = None
+        super().__init__(mnemonic=mnemonic, passphrase="", wordlist_language_code=wordlist_language_code)
+        if passphrase:
+            if not self.unlock(passphrase):
+                raise InvalidSeedException("Wrong aezeed passphrase")
+
+
+    def _generate_seed(self):
+        """ Only verifies the mnemonic; see `unlock()`. """
+        from seedsigner.helpers import aezeed
+        self.seed_bytes = None
+        try:
+            raw = aezeed.mnemonic_to_bytes(self._mnemonic, self.wordlist)
+            if raw[0] != 0:
+                raise aezeed.AezeedError(f"Unknown aezeed version {raw[0]}")
+            if aezeed.crc32c(raw[:29]) != int.from_bytes(raw[29:], "big"):
+                raise aezeed.AezeedChecksumError("Checksum mismatch")
+        except aezeed.AezeedError as e:
+            raise InvalidSeedException(repr(e))
+
+
+    @property
+    def locked(self) -> bool:
+        return self.seed_bytes is None
+
+
+    def unlock(self, passphrase: str = "") -> bool:
+        """
+        Decrypts the cipher seed. An empty passphrase means LND's default one.
+        Slow (scrypt). Returns False if the passphrase is wrong.
+        """
+        from seedsigner.helpers import aezeed
+        try:
+            entropy, birthday_days, _ = aezeed.decode(self._mnemonic, self.wordlist, (passphrase or "").encode("utf-8"))
+        except aezeed.AezeedPassphraseError:
+            return False
+        except aezeed.AezeedError as e:
+            raise InvalidSeedException(repr(e))
+        self.seed_bytes = entropy
+        self.birthday_days = birthday_days
+        self._aezeed_passphrase = passphrase or ""
+        return True
+
+
+    def set_passphrase(self, passphrase: str, regenerate_seed: bool = True):
+        # No BIP-39 passphrase on an aezeed; the aezeed passphrase goes through unlock().
+        self._passphrase = ""
+
+
+    @property
+    def passphrase_supported(self) -> bool:
+        return False
+
+
+    @property
+    def seedqr_supported(self) -> bool:
+        # A SeedQR would read back as a BIP-39 mnemonic, which this is not.
         return False
 
 
