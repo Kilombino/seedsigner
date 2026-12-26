@@ -2045,6 +2045,12 @@ msgstr ""
 msgid "LND rescue"
 msgstr ""
 
+msgid "LND aezeed"
+msgstr ""
+
+msgid "Not a BIP-39 seed, but a valid LND aezeed. Load it as one?"
+msgstr ""
+
 msgid "Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."
 msgstr ""
 

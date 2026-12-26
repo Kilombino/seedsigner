@@ -92,8 +92,22 @@ class SeedStorage:
             return None
 
 
-    def convert_pending_mnemonic_to_pending_seed(self):
-        if self._pending_is_aezeed:
+    def pending_mnemonic_is_aezeed_candidate(self) -> bool:
+        """
+        True if the pending mnemonic, entered as an ordinary 24-word seed, passes
+        the LND aezeed checksum (version byte + CRC-32C; no decryption involved).
+        """
+        if self._pending_is_electrum or self._pending_is_aezeed or len(self._pending_mnemonic) != 24:
+            return False
+        try:
+            AezeedSeed(self._pending_mnemonic)
+        except Exception:
+            return False
+        return True
+
+
+    def convert_pending_mnemonic_to_pending_seed(self, as_aezeed: bool = False):
+        if self._pending_is_aezeed or as_aezeed:
             # Checksum only; the seed is still locked (see AezeedSeed.unlock).
             self.pending_seed = AezeedSeed(self._pending_mnemonic)
         elif self._pending_is_electrum:

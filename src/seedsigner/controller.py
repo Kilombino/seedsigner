@@ -102,6 +102,7 @@ class Controller(Singleton):
         rather than at the top in order avoid circular imports.
     """
 
+    VERSION = "0.8.8-xbt2"
     # Declare class member vars with type hints to enable richer IDE support throughout
     # the code.
     _storage: SeedStorage = None   # TODO: Rename "storage" to something more indicative of its temp, in-memory state

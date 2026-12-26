@@ -271,6 +271,9 @@ class SeedMnemonicEntryView(View):
             try:
                 self.controller.storage.convert_pending_mnemonic_to_pending_seed()
             except InvalidSeedException:
+                if self.controller.storage.pending_mnemonic_is_aezeed_candidate():
+                    # Not BIP-39, but the words are a valid LND aezeed (CRC only; cheap).
+                    return Destination(SeedAezeedDetectedView)
                 return Destination(SeedMnemonicInvalidView)
 
             if getattr(self.controller.storage.get_pending_seed(), "locked", False):
@@ -538,17 +541,43 @@ class SeedAezeedMnemonicStartView(View):
     LND Spamcoin rescue: warning before typing in the 24-word aezeed of an LND node.
     """
     def run(self):
-        self.run_screen(
+        ret = self.run_screen(
                 WarningScreen,
                 title=_("LND rescue"),
                 status_headline=None,
                 text=_("Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."),
-                show_back_button=False,
+                show_back_button=True,
         )
+
+        if ret == RET_CODE__BACK_BUTTON:
+            return Destination(BackStackView)
 
         self.controller.storage.init_pending_mnemonic(num_words=24, is_aezeed=True)
 
         return Destination(SeedMnemonicEntryView)
+
+
+
+class SeedAezeedDetectedView(View):
+    """
+    The 24 words just typed in as an ordinary seed fail the BIP-39 checksum but are
+    a valid LND aezeed: offer to load them as one instead of rejecting them.
+    """
+    def run(self):
+        ret = self.run_screen(
+                WarningScreen,
+                title=_("LND aezeed"),
+                status_headline=None,
+                text=_("Not a BIP-39 seed, but a valid LND aezeed. Load it as one?"),
+                show_back_button=True,
+        )
+
+        if ret == RET_CODE__BACK_BUTTON:
+            # Back to the last word; the mnemonic is still pending.
+            return Destination(BackStackView)
+
+        self.controller.storage.convert_pending_mnemonic_to_pending_seed(as_aezeed=True)
+        return Destination(SeedAezeedUnlockView, skip_current_view=True)
 
 
 

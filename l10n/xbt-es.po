@@ -149,6 +149,12 @@ msgstr "Introducir aezeed de LND"
 msgid "LND rescue"
 msgstr "Rescate LND"
 
+msgid "LND aezeed"
+msgstr "aezeed de LND"
+
+msgid "Not a BIP-39 seed, but a valid LND aezeed. Load it as one?"
+msgstr "No es una semilla BIP-39, pero sí un aezeed de LND válido. ¿Cargarlo como tal?"
+
 msgid "Enter the 24-word LND aezeed. XBT mode decides which chain it signs for."
 msgstr "Introduce el aezeed de 24 palabras de LND. El modo XBT decide para qué cadena firma."
 

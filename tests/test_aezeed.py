@@ -265,3 +265,59 @@ class TestAezeedFlows(FlowTest):
             FlowStep(MainMenuView),
         ])
         assert Controller.get_instance().storage.seeds == []
+
+    def test_start_screen_can_be_backed_out_of(self):
+        from seedsigner.gui.screens import RET_CODE__BACK_BUTTON
+        self._enable()
+        self.run_sequence([
+            FlowStep(MainMenuView, button_data_selection=MainMenuView.SEEDS),
+            FlowStep(seed_views.SeedsMenuView, is_redirect=True),
+            FlowStep(seed_views.LoadSeedView, button_data_selection=seed_views.LoadSeedView.TYPE_LND_AEZEED),
+            FlowStep(seed_views.SeedAezeedMnemonicStartView, screen_return_value=RET_CODE__BACK_BUTTON),
+            FlowStep(seed_views.LoadSeedView),
+        ])
+        assert Controller.get_instance().storage.pending_mnemonic == []
+
+    def _plain_entry(self, words):
+        return [
+            FlowStep(MainMenuView, button_data_selection=MainMenuView.SEEDS),
+            FlowStep(seed_views.SeedsMenuView, is_redirect=True),
+            FlowStep(seed_views.LoadSeedView, button_data_selection=seed_views.LoadSeedView.TYPE_24WORD),
+        ] + [FlowStep(seed_views.SeedMnemonicEntryView, screen_return_value=w) for w in words]
+
+    def test_aezeed_typed_as_an_ordinary_seed_is_detected(self):
+        # The setting is off: detection does not depend on it.
+        self.run_sequence(self._plain_entry(LND_REAL) + [
+            FlowStep(seed_views.SeedAezeedDetectedView),
+            FlowStep(seed_views.SeedAezeedUnlockView, is_redirect=True),
+            FlowStep(seed_views.SeedFinalizeView, button_data_selection=seed_views.SeedFinalizeView.FINALIZE),
+            FlowStep(seed_views.SeedOptionsView),
+        ])
+        (seed,) = Controller.get_instance().storage.seeds
+        assert isinstance(seed, AezeedSeed) and seed.seed_bytes == ENTROPY
+
+    def test_detected_aezeed_can_be_backed_out_of(self):
+        from seedsigner.gui.screens import RET_CODE__BACK_BUTTON
+        self.run_sequence(self._plain_entry(LND_REAL) + [
+            FlowStep(seed_views.SeedAezeedDetectedView, screen_return_value=RET_CODE__BACK_BUTTON),
+            FlowStep(seed_views.SeedMnemonicEntryView),
+        ])
+        storage = Controller.get_instance().storage
+        assert storage.seeds == [] and storage.pending_mnemonic == LND_REAL
+
+    def test_garbage_typed_as_an_ordinary_seed_is_still_invalid(self):
+        words = list(LND_REAL)
+        words[3] = "zoo"
+        self.run_sequence(self._plain_entry(words) + [
+            FlowStep(seed_views.SeedMnemonicInvalidView, button_data_selection=seed_views.SeedMnemonicInvalidView.DISCARD),
+            FlowStep(MainMenuView),
+        ])
+
+    def test_an_ordinary_seed_is_not_taken_for_an_aezeed(self):
+        words = ("abandon " * 23 + "art").split()
+        self.run_sequence(self._plain_entry(words) + [
+            FlowStep(seed_views.SeedFinalizeView, button_data_selection=seed_views.SeedFinalizeView.FINALIZE),
+            FlowStep(seed_views.SeedOptionsView),
+        ])
+        (seed,) = Controller.get_instance().storage.seeds
+        assert type(seed) is Seed
